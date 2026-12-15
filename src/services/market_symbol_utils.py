@@ -32,6 +32,8 @@ class SuffixMarketSpec:
 
 _SUFFIX_MARKET_SPECS: tuple[SuffixMarketSpec, ...] = (
     SuffixMarketSpec("au", ("AX",), (1, 2, 3, 4, 5, 6), alphanumeric=True),
+    # Germany: Xetra symbols on Yahoo Finance (e.g. SAP.DE, P911.DE, 1COV.DE).
+    SuffixMarketSpec("de", ("DE",), (1, 2, 3, 4, 5, 6), alphanumeric=True),
     SuffixMarketSpec("jp", ("T",), (4, 5), alnum_lengths=(4, 5)),
     SuffixMarketSpec("kr", ("KS", "KQ"), (6,)),
     # Taiwan support mirrors the same suffix-only pattern; keep it here so the
@@ -113,6 +115,17 @@ def is_kr_suffix_symbol(stock_code: str) -> bool:
 
 def is_tw_suffix_symbol(stock_code: str) -> bool:
     return is_suffix_market_symbol(stock_code, "tw")
+
+
+# Suffix markets served only by Yahoo Finance and never routed to CN/US providers.
+YAHOO_ONLY_SUFFIX_MARKETS = frozenset({"au", "de"})
+
+
+def get_yahoo_only_market(stock_code: str) -> Optional[str]:
+    """Return au/de when the code is a Yahoo-only suffix symbol, else None."""
+
+    market = get_suffix_market(stock_code)
+    return market if market in YAHOO_ONLY_SUFFIX_MARKETS else None
 
 
 def normalize_suffix_market_symbol(stock_code: str) -> Optional[str]:

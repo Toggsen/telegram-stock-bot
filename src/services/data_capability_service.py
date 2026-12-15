@@ -33,7 +33,7 @@ class _ProviderDefinition:
             for markets in self.dataset_markets.values()
             for market in markets
         }
-        preferred_order = ("cn", "hk", "us", "jp", "kr", "tw", "au")
+        preferred_order = ("cn", "hk", "us", "jp", "kr", "tw", "au", "de")
         return tuple(market for market in preferred_order if market in supported)
 
 
@@ -77,11 +77,11 @@ _PROVIDER_DEFINITIONS: Sequence[_ProviderDefinition] = (
         label="YFinance",
         fetcher_name="YfinanceFetcher",
         dataset_markets={
-            "quote.realtime": ("hk", "us", "jp", "kr", "tw", "au"),
-            "kline.daily": ("cn", "hk", "us", "jp", "kr", "tw", "au"),
+            "quote.realtime": ("hk", "us", "jp", "kr", "tw", "au", "de"),
+            "kline.daily": ("cn", "hk", "us", "jp", "kr", "tw", "au", "de"),
             "index.daily": ("cn", "us"),
-            "market.overview": ("cn", "hk", "us", "jp", "kr", "tw", "au"),
-            "financial.snapshot": ("hk", "us", "jp", "kr", "tw", "au"),
+            "market.overview": ("cn", "hk", "us", "jp", "kr", "tw", "au", "de"),
+            "financial.snapshot": ("hk", "us", "jp", "kr", "tw", "au", "de"),
         },
         builtin=True,
     ),
@@ -216,7 +216,7 @@ _MARKET_OVERVIEW_PROVIDER_MARKETS = {
     "efinance": {"cn"},
     "akshare": {"cn"},
     "tushare": {"cn"},
-    "yfinance": {"cn", "hk", "us", "jp", "kr", "tw", "au"},
+    "yfinance": {"cn", "hk", "us", "jp", "kr", "tw", "au", "de"},
 }
 
 
@@ -597,6 +597,7 @@ class DataCapabilityService:
                     "jp": {"providers": ["yfinance"], "warnings": []},
                     "kr": {"providers": ["yfinance"], "warnings": []},
                     "au": {"providers": ["yfinance"], "warnings": []},
+                    "de": {"providers": ["yfinance"], "warnings": []},
             "tw": {"providers": ["yfinance"], "warnings": []},
                 },
                 provider_map=provider_map,
@@ -688,7 +689,7 @@ class DataCapabilityService:
             },
             **{
                 market: generic_market_priority(market)
-                for market in ("jp", "kr", "tw", "au")
+                for market in ("jp", "kr", "tw", "au", "de")
             },
         }
 
@@ -705,7 +706,7 @@ class DataCapabilityService:
                 market=market,
                 warnings=warnings,
             )
-            for market in ("cn", "hk", "us", "jp", "kr", "tw", "au")
+            for market in ("cn", "hk", "us", "jp", "kr", "tw", "au", "de")
         }
 
     def _daily_status_resolvers(
@@ -724,7 +725,7 @@ class DataCapabilityService:
                 provider_map=provider_map,
                 fetcher_map=fetcher_map,
             )
-            for market in ("cn", "hk", "us", "jp", "kr", "tw", "au")
+            for market in ("cn", "hk", "us", "jp", "kr", "tw", "au", "de")
         }
 
     def _index_daily_status_resolver(
@@ -838,6 +839,7 @@ class DataCapabilityService:
             "jp": {"providers": ["yfinance"], "warnings": []},
             "kr": {"providers": ["yfinance"], "warnings": []},
             "au": {"providers": ["yfinance"], "warnings": []},
+            "de": {"providers": ["yfinance"], "warnings": []},
             "tw": {"providers": ["yfinance"], "warnings": []},
         }
 

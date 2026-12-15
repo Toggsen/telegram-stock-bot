@@ -33,8 +33,8 @@ except Exception:  # pragma: no cover - optional dependency path
     yf = None
 
 EPS = 1e-8
-VALID_MARKETS = {"cn", "hk", "us", "jp", "kr", "tw", "au"}
-PARTIAL_VALUATION_MARKETS = {"jp", "kr", "tw", "au"}
+VALID_MARKETS = {"cn", "hk", "us", "jp", "kr", "tw", "au", "de"}
+PARTIAL_VALUATION_MARKETS = {"jp", "kr", "tw", "au", "de"}
 VALID_COST_METHODS = {"fifo", "avg"}
 VALID_SIDES = {"buy", "sell"}
 VALID_CASH_DIRECTIONS = {"in", "out"}
@@ -2190,6 +2190,7 @@ class PortfolioService:
     def _default_currency_for_market(market: str) -> str:
         return {
             "au": "AUD",
+            "de": "EUR",
             "hk": "HKD",
             "jp": "JPY",
             "kr": "KRW",

@@ -276,7 +276,7 @@ def _legacy_market_group(stock_code: Any) -> str:
     if not code or code.lower() == "unknown":
         return "unknown"
     market = detect_market(code)
-    return market if market in {"cn", "hk", "us", "au"} else "unknown"
+    return market if market in {"cn", "hk", "us", "au", "de"} else "unknown"
 
 
 def _legacy_audit_marker_specs(
@@ -689,6 +689,7 @@ _UNCOVERED_CAPITAL_FLOW_MARKETS = {
     "kr",
     "tw",
     "au",
+    "de",
 }
 
 
@@ -5158,7 +5159,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         quote_currency = str(quote_metadata.get('currency') or '').strip()
         if quote_currency:
             price_unit = f" {quote_currency}"
-        elif detect_market(code) == 'au':
+        elif detect_market(code) in ('au', 'de'):
             price_unit = ""  # Missing quote currency is not a CNY/yuan quote.
         quote_rows = [
             f"| {close_price_label} | {today.get('close', 'N/A')}{price_unit} |",

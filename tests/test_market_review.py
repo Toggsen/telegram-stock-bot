@@ -57,7 +57,7 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
         cases = [
             (None, ["cn"]),
             ("", ["cn"]),
-            ("both", ["cn", "hk", "us", "jp", "kr", "tw", "au"]),
+            ("both", ["cn", "hk", "us", "jp", "kr", "tw", "au", "de"]),
             (" CN,US,cn ", ["cn", "us"]),
             ("us,cn,us", ["cn", "us"]),
             ("jp", ["jp"]),
@@ -284,6 +284,8 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
         tw_analyzer.run_daily_review_with_snapshot.return_value = SimpleNamespace(
             report="TW body", market_light_snapshot=None,
         )
+        de_analyzer = MagicMock()
+        de_analyzer.run_daily_review_with_snapshot.return_value = SimpleNamespace(report="DE body", market_light_snapshot=None)
 
         with patch.object(
             market_review_module,
@@ -292,7 +294,7 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
         ), patch.object(
             market_review_module,
             "MarketAnalyzer",
-            side_effect=[cn_analyzer, hk_analyzer, us_analyzer, jp_analyzer, kr_analyzer, tw_analyzer, au_analyzer],
+            side_effect=[cn_analyzer, hk_analyzer, us_analyzer, jp_analyzer, kr_analyzer, tw_analyzer, au_analyzer, de_analyzer],
         ), patch.object(market_review_module, "_persist_market_review_history") as persist_history:
             result = run_market_review(notifier, send_notification=True)
 
@@ -304,6 +306,7 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
         self.assertIn("# Korea Market Recap\n\nKR body", result)
         self.assertIn("# Australian ASX Market Recap\n\nAU body", result)
         self.assertIn("# Taiwan Market Recap\n\nTW body", result)
+        self.assertIn("# German Xetra Market Recap\n\nDE body", result)
         saved_content = notifier.save_report_to_file.call_args.args[0]
         self.assertTrue(saved_content.startswith("# 🎯 Market Review\n\n"))
         self.assertIn("# A-share Market Recap\n\nCN body", saved_content)

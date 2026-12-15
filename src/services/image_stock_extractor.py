@@ -115,6 +115,9 @@ def _normalize_code(raw: str) -> Optional[str]:
     # ASX: 1-6 alphanumeric base + .AX (e.g. BHP.AX, A2M.AX)
     if is_suffix_market_symbol(s, "au"):
         return s
+    # Xetra: 1-6 alphanumeric base + .DE (e.g. SAP.DE, P911.DE)
+    if is_suffix_market_symbol(s, "de"):
+        return s
     # 尝试去除 SH/SZ 后缀
     for suffix in (".SH", ".SZ", ".SS"):
         if s.endswith(suffix):

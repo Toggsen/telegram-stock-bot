@@ -881,6 +881,7 @@ def _market_label_for_region(region: str) -> str:
         "kr": "韩股",
         "tw": "台股",
         "au": "澳股",
+        "de": "德股",
     }.get((region or "").strip().lower(), "")
 
 
@@ -2000,6 +2001,7 @@ def _market_region_for_segment(segment: MarketSegment) -> str:
         "韩股": "kr",
         "台股": "tw",
         "澳股": "au",
+        "德股": "de",
     }.get(label, "")
 
 
@@ -2012,7 +2014,7 @@ def _multi_market_body(
     markets = structured_payload.get("markets") if isinstance(structured_payload, Mapping) else None
     market_payloads = markets if isinstance(markets, Mapping) else {}
     unused_regions = [
-        region for region in ("cn", "hk", "us", "jp", "kr", "tw", "au")
+        region for region in ("cn", "hk", "us", "jp", "kr", "tw", "au", "de")
         if isinstance(market_payloads.get(region), Mapping)
     ]
     for segment in segments:

@@ -137,7 +137,7 @@ class AskCommand(BotCommand):
         normalized = (code or "").strip().upper()
         return (
             f"无效的股票代码: {normalized}"
-            f"（支持 A股 / 港股 / 美股 / 日股.T / 韩股.KS|.KQ / 台股.TW|.TWO / 澳股.AX / 已登记指数）"
+            f"（支持 A股 / 港股 / 美股 / 日股.T / 韩股.KS|.KQ / 台股.TW|.TWO / 澳股.AX / 德股.DE / 已登记指数）"
         )
 
     def validate_args(self, args: List[str]) -> Optional[str]:

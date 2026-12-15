@@ -19,7 +19,7 @@ def detect_market(stock_code: Optional[str]) -> str:
     """Detect market from stock code.
 
     Returns:
-        One of 'cn', 'hk', 'us', 'jp', 'kr', 'tw', 'au'; 'cn' as fallback.
+        One of 'cn', 'hk', 'us', 'jp', 'kr', 'tw', 'au', 'de'; 'cn' as fallback.
     """
     if not stock_code:
         return "cn"
@@ -54,6 +54,10 @@ def detect_market(stock_code: Optional[str]) -> str:
 # -- Market-specific role descriptions --
 
 _MARKET_ROLES = {
+    "de": {
+        "zh": "德国 Xetra 证券",
+        "en": "German Xetra security",
+    },
     "au": {
         "zh": "澳大利亚 ASX 证券",
         "en": "Australian ASX security",
@@ -85,6 +89,26 @@ _MARKET_ROLES = {
 }
 
 _MARKET_GUIDELINES = {
+    "de": {
+        "zh": (
+            "- 本次分析对象为 **德国 Xetra 上市证券**（Yahoo Finance `.DE` 后缀）。\n"
+            "- 报价按欧元（EUR）解释；财务报表须保留 financialCurrency，不可默认改标为 EUR。交易日期与时间使用 Europe/Berlin（法兰克福）。\n"
+            "- 使用德国/欧元区市场语境（DAX、MDAX、TecDAX、欧洲央行利率、欧元汇率）；不要套用美股交易时段、SEC 制度或 A 股涨跌停、T+1、北向资金、龙虎榜等规则。\n"
+            "- 根据可靠元数据区分公司股票与 ETF；类型未知时明确说明，不得仅凭代码或名称猜测。\n"
+            "- 日历仅近似 Xetra 常规交易时段（09:00-17:30），不代表收盘竞价结束或日线数据已最终完成。"
+        ),
+        "en": (
+            "- This analysis covers a **German Xetra-listed security** (Yahoo Finance `.DE` suffix).\n"
+            "- Interpret quoted prices in EUR; preserve financial statement financialCurrency and never silently relabel it EUR. "
+            "Use trading dates/times in Europe/Berlin.\n"
+            "- Use German and euro-area market context (DAX, MDAX, TecDAX, ECB rates, EUR exchange rate); do not apply US NYSE/NASDAQ "
+            "sessions or SEC rules, or China A-share price limits, T+1 trading restrictions, Northbound flows or Dragon Tiger lists.\n"
+            "- Distinguish company stocks from ETFs using reliable instrument metadata. If the type is unknown, say so; "
+            "do not guess from the ticker/name.\n"
+            "- The calendar approximates Xetra regular trading (09:00-17:30) only, not the closing auction end or final "
+            "daily-bar availability."
+        ),
+    },
     "au": {
         "zh": (
             "- 本次分析对象为 **澳大利亚 ASX 上市证券**（Yahoo Finance `.AX` 后缀）。\n"

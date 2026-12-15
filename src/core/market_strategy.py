@@ -270,10 +270,24 @@ AU_BLUEPRINT = MarketStrategyBlueprint(
 )
 
 
+DE_BLUEPRINT = MarketStrategyBlueprint(
+    region="de", title="German Xetra index and news review",
+    positioning="Use German Xetra evidence, EUR and Europe/Berlin session dates, not US or China market rules.",
+    principles=["Use only supplied, dated DAX/MDAX/TecDAX data and verified news.",
+                "Disclose missing news, market breadth, flows and sector rankings; never invent them.",
+                "Distinguish German-listed ETFs from operating companies."],
+    dimensions=[StrategyDimension(name="Xetra market evidence", objective="Assess index direction and evidence quality.",
+                    checkpoints=["DAX, MDAX and TecDAX coverage", "ECB, EUR and sector exposure only when evidence is supplied"])],
+    action_framework=["Do not infer a buy, hold or sell signal from unavailable data."],
+)
+
+
 def get_market_strategy_blueprint(region: str) -> MarketStrategyBlueprint:
     """Return strategy blueprint by market region."""
     if region == "au":
         return AU_BLUEPRINT
+    if region == "de":
+        return DE_BLUEPRINT
     if region == "us":
         return US_BLUEPRINT
     if region == "hk":
