@@ -502,7 +502,7 @@ jobs:
           MAX_WORKERS: ${{ vars.MAX_WORKERS || secrets.MAX_WORKERS || '1' }}
           # Market scanner: add the biggest DAX 40 / Nasdaq 100 movers to each run
           SCANNER_ENABLED: ${{ vars.SCANNER_ENABLED || 'true' }}
-          SCANNER_MAX_PICKS: ${{ vars.SCANNER_MAX_PICKS || '5' }}
+          SCANNER_MAX_PICKS: ${{ vars.SCANNER_MAX_PICKS || '25' }}
           SCANNER_MIN_MOVE_PCT: ${{ vars.SCANNER_MIN_MOVE_PCT || '4' }}
           SCANNER_MIN_VOLUME_RATIO: ${{ vars.SCANNER_MIN_VOLUME_RATIO || '2.5' }}
           PER_STOCK_TIMEOUT_SECONDS: ${{ vars.PER_STOCK_TIMEOUT_SECONDS || secrets.PER_STOCK_TIMEOUT_SECONDS }}

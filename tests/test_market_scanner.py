@@ -71,3 +71,26 @@ def test_scan_universe_reads_grouped_yfinance_frame(monkeypatch):
     movers = market_scanner.scan_universe(["SAP.DE", "AAPL", "MISSING"])
     assert [m.symbol for m in movers] == ["SAP.DE"]
     assert math.isclose(movers[0].change_pct, -5.0)
+
+
+def test_momentum_score_rewards_uptrend():
+    from src.services.market_scanner import momentum_score
+
+    up = [100 + i for i in range(60)]
+    down = [160 - i for i in range(60)]
+    assert momentum_score(up) > momentum_score(down)
+    assert momentum_score(up[:10]) is None
+
+
+def test_select_fills_with_strongest_uptrends_after_movers():
+    from src.services.market_scanner import Mover, select_movers
+
+    movers = [
+        Mover("BIG", 6.0, 1.0, 1.0),
+        Mover("M1", 0.5, 1.0, 9.0),
+        Mover("M2", 0.2, 1.0, 5.0),
+        Mover("WATCH", 0.1, 1.0, 20.0),
+        Mover("NOHIST", 0.1, 1.0, None),
+    ]
+    picks = select_movers(movers, exclude=["watch"], max_picks=3)
+    assert [m.symbol for m in picks] == ["BIG", "M1", "M2"]
