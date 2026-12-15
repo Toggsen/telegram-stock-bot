@@ -38,6 +38,7 @@ _MARKET_CLOSE_TIMES = {
     "kr": time(15, 30),
     "tw": time(13, 30),
     "au": time(16, 11),
+    "de": time(17, 40),
 }
 
 

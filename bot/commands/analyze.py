@@ -237,7 +237,7 @@ class AnalyzeCommand(BotCommand):
             ):
                 return None, (
                     f"无效的标的代码: `{raw}`"
-                    f"（支持 A股 / 港股 / 美股 / 日股.T / 韩股.KS|.KQ / 台股.TW|.TWO / 澳股.AX / 已登记指数）"
+                    f"（支持 A股 / 港股 / 美股 / 日股.T / 韩股.KS|.KQ / 台股.TW|.TWO / 澳股.AX / 德股.DE / 已登记指数）"
                 )
             return resolve_index_stock_code_for_analysis(validated), None
 
@@ -254,7 +254,7 @@ class AnalyzeCommand(BotCommand):
         if is_code_like(raw) or re.fullmatch(r"(?:(?:sh|sz|bj)\d+|\d+)", normalized):
             return None, (
                 f"无效的标的代码: `{raw}`"
-                f"（支持 A股 / 港股 / 美股 / 日股.T / 韩股.KS|.KQ / 台股.TW|.TWO / 澳股.AX / 已登记指数）"
+                f"（支持 A股 / 港股 / 美股 / 日股.T / 韩股.KS|.KQ / 台股.TW|.TWO / 澳股.AX / 德股.DE / 已登记指数）"
             )
 
         # 8) Name input → stock-name fallback.

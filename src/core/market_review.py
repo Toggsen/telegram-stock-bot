@@ -54,6 +54,7 @@ _MARKET_REVIEW_MARKETS = (
     ('kr', 'kr_title', '韩股'),
     ('tw', 'tw_title', '台股'),
     ('au', 'au_title', '澳股'),
+    ('de', 'de_title', '德股'),
 )
 _MARKET_REVIEW_REGION_ORDER = MARKET_REVIEW_REGION_ORDER
 
@@ -363,6 +364,7 @@ def _get_market_review_text(language: str) -> dict[str, str]:
             "kr_title": "# Korea Market Recap",
             "tw_title": "# Taiwan Market Recap",
             "au_title": "# Australian ASX Market Recap",
+            "de_title": "# German Xetra Market Recap",
             "separator": "> Next market recap follows",
         }
     if normalized == "ko":
@@ -376,6 +378,7 @@ def _get_market_review_text(language: str) -> dict[str, str]:
             "kr_title": "# 한국 시황 리뷰",
             "tw_title": "# 대만 시황 리뷰",
             "au_title": "# 호주 ASX 시황 리뷰",
+            "de_title": "# 독일 Xetra 시황 리뷰",
             "separator": "> 다음 시장 시황 리뷰",
         }
     return {
@@ -388,6 +391,7 @@ def _get_market_review_text(language: str) -> dict[str, str]:
         "kr_title": "# 韩股大盘复盘",
         "tw_title": "# 台股大盘复盘",
         "au_title": "# 澳股 ASX 大盘复盘",
+        "de_title": "# 德股 Xetra 大盘复盘",
         "separator": "> 以下为下一市场大盘复盘",
     }
 
@@ -443,6 +447,7 @@ def _get_market_review_progress_label(language: str, market: str, zh_label: str)
             "kr": "Korea",
             "tw": "Taiwan",
             "au": "ASX",
+            "de": "Xetra",
         }
         return labels.get(market, market.upper())
     return zh_label

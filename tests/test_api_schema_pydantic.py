@@ -177,7 +177,7 @@ def test_request_models_accept_korean_report_language() -> None:
         (" jp , kr ", "jp,kr"),
         ("kr,jp", "jp,kr"),
         ("cn,cn,us", "cn,us"),
-        ("both", "cn,hk,us,jp,kr,tw,au"),
+        ("both", "cn,hk,us,jp,kr,tw,au,de"),
     ],
 )
 def test_market_review_request_normalizes_strict_region_input(

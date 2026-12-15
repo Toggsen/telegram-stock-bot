@@ -2568,6 +2568,7 @@ class NotificationService(
 
     _CURRENCY_SUFFIX = {
         "AUD": "澳元",
+        "EUR": "欧元",
         "NZD": "新西兰元",
         "USD": "美元",
         "HKD": "港元",

@@ -442,6 +442,17 @@ class YfinanceFetcher(BaseFetcher):
                 except Exception as exc:
                     logger.warning("ASX index %s unavailable: %s", symbol, exc)
             return results or None
+        if region == "de":
+            results = []
+            for code, symbol, name in [("GDAXI", "^GDAXI", "DAX"), ("MDAXI", "^MDAXI", "MDAX"), ("TECDAX", "^TECDAX", "TecDAX")]:
+                try:
+                    item = self._fetch_yf_ticker_data(yf, symbol, name, code)
+                    if item:
+                        item["market"] = "de"
+                        results.append(item)
+                except Exception as exc:
+                    logger.warning("Xetra index %s unavailable: %s", symbol, exc)
+            return results or None
         if region == "us":
             return self._get_us_main_indices(yf)
         if region == "hk":
@@ -918,6 +929,7 @@ class YfinanceFetcher(BaseFetcher):
             or self._is_jp_kr_suffix_stock(stock_code)
             or self._is_tw_suffix_stock(stock_code)
             or is_suffix_market_symbol(stock_code, "au")
+            or is_suffix_market_symbol(stock_code, "de")
         ):
             logger.debug(f"[Yfinance] {stock_code} is not a supported US, HK, or JP/KR/TW symbol, skipping")
             return None

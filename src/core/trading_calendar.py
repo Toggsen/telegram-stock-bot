@@ -40,7 +40,7 @@ except ImportError:
 # Market -> exchange code (exchange-calendars)
 MARKET_EXCHANGE = {
     "cn": "XSHG", "hk": "XHKG", "us": "XNYS", "jp": "XTKS",
-    "kr": "XKRX", "tw": "XTAI", "au": "XASX",
+    "kr": "XKRX", "tw": "XTAI", "au": "XASX", "de": "XETR",
 }
 
 # Market -> IANA timezone for "today"
@@ -52,6 +52,7 @@ MARKET_TIMEZONE = {
     "kr": "Asia/Seoul",
     "tw": "Asia/Taipei",
     "au": "Australia/Sydney",
+    "de": "Europe/Berlin",
 }
 
 # P0 market phase baseline (Issue #1386). This is an intentionally small
@@ -71,6 +72,9 @@ _CLOSING_AUCTION_WINDOW_MINUTES = {
     # XASX describes regular trading, not the later ASX closing auction.
     # Do not invent a pre-close auction window from another market's rules.
     "au": 0,
+    # XETR closes continuous trading at 17:30; the Xetra closing auction runs
+    # after that, so there is no pre-close auction window to model.
+    "de": 0,
 }
 
 # ASX's published cash-market CSPA ends at 16:11 Sydney time. XASX currently
@@ -80,6 +84,10 @@ _CLOSING_AUCTION_WINDOW_MINUTES = {
 # guarantee of provider bar finality: post-close trading/reporting can continue.
 # Source: https://www.asx.com.au/markets/market-resources/trading-hours-calendar/cash-market-trading-hours
 _AU_DAILY_BAR_NOT_BEFORE = (16, 11)
+# Xetra closing auction follows the 17:30 close and ends with a random end
+# shortly after 17:35 Berlin time. Use a conservative not-before floor.
+_DE_DAILY_BAR_NOT_BEFORE = (17, 40)
+_DAILY_BAR_NOT_BEFORE = {"au": _AU_DAILY_BAR_NOT_BEFORE, "de": _DE_DAILY_BAR_NOT_BEFORE}
 _SUPPORTED_ANALYSIS_PHASES = {
     "auto",
     "premarket",
@@ -142,7 +150,7 @@ def get_market_for_stock(code: str) -> Optional[str]:
     Infer market region for a stock code.
 
     Returns:
-        'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | None (unrecognized, fail-open)
+        'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | 'de' | None (unrecognized, fail-open)
     """
     if not code or not isinstance(code, str):
         return None
@@ -302,8 +310,8 @@ def get_effective_trading_date(
         else:
             close_local = session_close.replace(tzinfo=ZoneInfo(tz_name))
 
-        if market == "au":
-            hour, minute = _AU_DAILY_BAR_NOT_BEFORE
+        if market in _DAILY_BAR_NOT_BEFORE:
+            hour, minute = _DAILY_BAR_NOT_BEFORE[market]
             auction_floor = market_now.replace(
                 hour=hour, minute=minute, second=0, microsecond=0
             )

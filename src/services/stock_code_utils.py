@@ -463,7 +463,7 @@ def resolve_daily_stock_identity(
                 candidates.append(yahoo_symbol)
         if suffix_base_lookup_allowed(normalized_code):
             candidates.append(normalized_code.rsplit(".", 1)[0])
-    if market not in {"jp", "kr", "tw", "au"}:
+    if market not in {"jp", "kr", "tw", "au", "de"}:
         for candidate in list(candidates):
             candidates.extend(
                 _build_market_code_variants(

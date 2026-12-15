@@ -115,10 +115,20 @@ AU_PROFILE = MarketProfile(
 )
 
 
+DE_PROFILE = MarketProfile(
+    region="de", mood_index_code="GDAXI",
+    news_queries=["DAX Börse Frankfurt Aktien Nachrichten", "German stock market DAX Xetra news"],
+    prompt_index_hint="分析 DAX、MDAX 与 TecDAX；按法兰克福交易日标注时间，缺失新闻、市场宽度或资金流时明确说明，不编造。",
+    has_market_stats=False, has_sector_rankings=False,
+)
+
+
 def get_profile(region: str) -> MarketProfile:
     """根据 region 返回对应的 MarketProfile"""
     if region == "au":
         return AU_PROFILE
+    if region == "de":
+        return DE_PROFILE
     if region == "us":
         return US_PROFILE
     if region == "hk":
