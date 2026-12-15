@@ -1,12 +1,12 @@
 name: Telegram chat
 
 # Answers questions sent to the Telegram bot. GitHub has no always-on server,
-# so this checks for new messages every 5 minutes (06:00-23:59 Berlin in winter).
+# so this checks for new messages every 5 minutes, day and night.
 # Off unless the repository variable TELEGRAM_CHAT_ENABLED is 'true'.
 
 on:
   schedule:
-    - cron: '*/5 5-22 * * *'
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
 
 concurrency:

@@ -97,7 +97,7 @@ The analysis reads recent finance news for every stock. Without any key it uses 
 
 ## Chat with the bot
 
-Send the bot a question in Telegram, for example "How does NVDA look for the next few days?". GitHub checks for new messages every 5 minutes between 06:00 and 23:59 German time (winter), so answers take a few minutes. `/analyze SAP.DE` sends the full analysis of one stock, `/help` shows the commands. The bot answers only your own chat (`TELEGRAM_CHAT_ID`).
+Send the bot a question in Telegram, for example "How does NVDA look for the next few days?". GitHub checks for new messages about every 5 minutes, day and night, so answers take a few minutes. `/analyze SAP.DE` sends the full analysis of one stock, `/help` shows the commands. The bot answers only your own chat (`TELEGRAM_CHAT_ID`).
 
 Turn it on with the variable `TELEGRAM_CHAT_ENABLED` = `true`, and off by deleting it or setting `false`.
 
