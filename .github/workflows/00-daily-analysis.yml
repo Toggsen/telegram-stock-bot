@@ -40,6 +40,9 @@ jobs:
     # 兼容误将 STOCK_LIST 配到同名 Environment variables 的场景；
     # 推荐位置仍是 Settings -> Secrets and variables -> Actions -> Repository variables。
     environment: STOCK_LIST
+    # contents: write is only used to save the picks track record on the bot-data branch
+    permissions:
+      contents: write
     # 添加超时限制，防止任务卡死
     timeout-minutes: ${{ fromJSON(vars.ANALYSIS_TIMEOUT_MINUTES || '30') }}
     
@@ -65,6 +68,13 @@ jobs:
       - name: 创建必要目录
         run: |
           mkdir -p data logs reports
+
+      - name: Load picks track record
+        run: |
+          git fetch --depth=1 origin bot-data 2>/dev/null \
+            && git show origin/bot-data:track_record.csv > data/track_record.csv 2>/dev/null \
+            && echo "Track record loaded: $(($(wc -l < data/track_record.csv) - 1)) pick(s)" \
+            || echo "No track record yet"
       
       - name: 执行股票分析
         env:
@@ -477,6 +487,10 @@ jobs:
           TOP_PICKS_ONLY: ${{ vars.TOP_PICKS_ONLY || 'true' }}
           TOP_PICKS_MIN_SCORE: ${{ vars.TOP_PICKS_MIN_SCORE || '65' }}
           TOP_PICKS_MAX: ${{ vars.TOP_PICKS_MAX || '5' }}
+          # Your holdings (secret, e.g. SAP.DE@182.5,NVDA): marked in picks, weak ones flagged
+          HOLDINGS: ${{ secrets.HOLDINGS }}
+          HOLDINGS_WARN_SCORE: ${{ vars.HOLDINGS_WARN_SCORE || '40' }}
+          TRACK_RECORD_FILE: data/track_record.csv
           MARKET_REVIEW_ENABLED: ${{ vars.MARKET_REVIEW_ENABLED || secrets.MARKET_REVIEW_ENABLED || 'true' }}
           ANALYSIS_DELAY: ${{ vars.ANALYSIS_DELAY || secrets.ANALYSIS_DELAY || '0' }}
           TRADING_DAY_CHECK_ENABLED: ${{ vars.TRADING_DAY_CHECK_ENABLED || secrets.TRADING_DAY_CHECK_ENABLED || 'true' }}
@@ -508,6 +522,15 @@ jobs:
             export STOCK_LIST="$STOCK_LIST_CONFIG"
           elif [ -z "${STOCK_LIST:-}" ]; then
             export STOCK_LIST="SAP.DE,AAPL"
+          fi
+
+          # Holdings are always analysed (tickers only; buy prices stay out of the log).
+          if [ -n "${HOLDINGS:-}" ]; then
+            HOLDING_CODES=$(python -c "from src.services.top_picks import parse_holdings; import os; print(','.join(parse_holdings(os.environ['HOLDINGS'])))")
+            for code in ${HOLDING_CODES//,/ }; do
+              case ",${STOCK_LIST^^}," in *",${code},"*) ;; *) STOCK_LIST="$STOCK_LIST,$code" ;; esac
+            done
+            export STOCK_LIST
           fi
 
           # Market scanner: append today's biggest DAX 40 / Nasdaq 100 movers.
@@ -631,6 +654,28 @@ jobs:
             python main.py $FORCE_RUN_ARG
           fi
       
+      - name: Save picks track record
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f data/track_record.csv ] || { echo "No track record to save"; exit 0; }
+          WORK=$(mktemp -d)
+          cd "$WORK"
+          git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth=1 origin bot-data 2>/dev/null; then
+            git checkout -q -b bot-data FETCH_HEAD
+          else
+            git checkout -q --orphan bot-data
+          fi
+          cp "$GITHUB_WORKSPACE/data/track_record.csv" track_record.csv
+          git add track_record.csv
+          if git diff --cached --quiet; then echo "Track record unchanged"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update picks track record"
+          git push -q origin bot-data && echo "Track record saved"
+
       - name: 上传分析报告
         uses: actions/upload-artifact@v6
         if: always()

@@ -9,7 +9,7 @@ stocks whose signal is a buy and whose score is at least
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from src.services.report_renderer import clean_sniper_value
 
@@ -37,6 +37,39 @@ def select_top_picks(results: Iterable[Any], min_score: int, max_picks: int) -> 
     ]
     picks.sort(key=_score, reverse=True)
     return picks[: max(0, max_picks)]
+
+
+def parse_holdings(raw: Optional[str]) -> Dict[str, Optional[float]]:
+    """Parse HOLDINGS like ``SAP.DE@182.5, NVDA`` into {ticker: buy price or None}."""
+    holdings: Dict[str, Optional[float]] = {}
+    for part in str(raw or "").replace(";", ",").replace("\n", ",").split(","):
+        token = part.strip()
+        if not token:
+            continue
+        code, _, price = token.partition("@")
+        code = code.strip().upper()
+        if not code:
+            continue
+        try:
+            holdings[code] = float(price) if price.strip() else None
+        except ValueError:
+            holdings[code] = None
+    return holdings
+
+
+def select_holding_warnings(results: Iterable[Any], holdings: Dict[str, Optional[float]],
+                            warn_score: int) -> List[Any]:
+    """Held stocks that look weak: a sell/reduce signal or a score below warn_score."""
+    weak = []
+    for r in results:
+        if not getattr(r, "success", True) or str(getattr(r, "code", "")).upper() not in holdings:
+            continue
+        decision = str(getattr(r, "decision_type", "") or "").lower()
+        action = str(getattr(r, "action", "") or "").lower()
+        if decision == "sell" or action in {"sell", "reduce", "avoid"} or _score(r) < warn_score:
+            weak.append(r)
+    weak.sort(key=_score)
+    return weak
 
 
 def _currency(code: str) -> str:
@@ -68,10 +101,15 @@ def _reason(result: Any) -> str:
     return _short(text, _REASON_MAX_CHARS)
 
 
-def _pick_lines(rank: int, result: Any) -> List[str]:
+def _pick_lines(rank: Optional[int], result: Any, holdings: Optional[Dict[str, Optional[float]]] = None) -> List[str]:
     code = str(getattr(result, "code", "") or "")
     name = _short(getattr(result, "name", "") or code, 30)
-    head = f"{rank}. **{code}** {name} · score {_score(result)}"
+    prefix = f"{rank}. " if rank is not None else "• "
+    head = f"{prefix}**{code}** {name} · score {_score(result)}"
+    holdings = holdings or {}
+    owned = code.upper() in holdings
+    if owned and rank is not None:
+        head += " · you own it"
     details = []
     price = getattr(result, "current_price", None)
     if isinstance(price, (int, float)):
@@ -79,7 +117,10 @@ def _pick_lines(rank: int, result: Any) -> List[str]:
     change = getattr(result, "change_pct", None)
     if isinstance(change, (int, float)):
         details.append(f"{change:+.1f}% today")
-    target = _take_profit(result)
+    buy_price = holdings.get(code.upper()) if owned else None
+    if buy_price and isinstance(price, (int, float)):
+        details.append(f"{(price / buy_price - 1) * 100:+.1f}% since you bought")
+    target = _take_profit(result) if rank is not None else ""
     if target:
         details.append(f"target {target}")
     lines = [head]
@@ -95,14 +136,30 @@ def format_top_picks_message(
     picks: List[Any],
     checked_count: int,
     now: Optional[datetime] = None,
+    holdings: Optional[Dict[str, Optional[float]]] = None,
+    warnings: Optional[List[Any]] = None,
+    track_line: str = "",
 ) -> str:
     """Build the single Telegram message for a run."""
     stamp = (now or datetime.now()).strftime("%a %d %b, %H:%M")
-    if not picks:
-        return f"📭 No strong buy picks right now ({checked_count} stocks checked, {stamp})."
-    lines = [f"🚀 **Top picks** · {stamp}", ""]
-    for i, result in enumerate(picks, 1):
-        lines.extend(_pick_lines(i, result))
+    warnings = warnings or []
+    if not picks and not warnings:
+        line = f"📭 No strong buy picks right now ({checked_count} stocks checked, {stamp})."
+        return f"{line}\n{track_line}" if track_line else line
+    lines: List[str] = []
+    if picks:
+        lines += [f"🚀 **Top picks** · {stamp}", ""]
+        for i, result in enumerate(picks, 1):
+            lines.extend(_pick_lines(i, result, holdings))
+            lines.append("")
+    else:
+        lines += [f"📭 No strong buy picks right now · {stamp}", ""]
+    if warnings:
+        lines += ["⚠️ **Your stocks looking weak**"]
+        for result in warnings:
+            lines.extend(_pick_lines(None, result, holdings))
         lines.append("")
+    if track_line:
+        lines += [track_line, ""]
     lines.append(f"{checked_count} stocks checked. Not financial advice.")
     return "\n".join(lines)

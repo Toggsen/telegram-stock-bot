@@ -229,8 +229,13 @@ def describe_ticker(ticker: str) -> Optional[str]:
     return "\n".join(lines)
 
 
-def build_prompt(question: str, context_blocks: List[str], now: datetime) -> str:
+_PORTFOLIO_WORDS = ("my stock", "my share", "portfolio", "holding", "i own", "i hold", "my position")
+
+
+def build_prompt(question: str, context_blocks: List[str], now: datetime,
+                 holdings: Optional[List[str]] = None) -> str:
     context = "\n".join(context_blocks) if context_blocks else "(no ticker data found in the question)"
+    owned = ", ".join(holdings) if holdings else "not given"
     return (
         "You are a concise stock assistant in a Telegram chat. The user trades US and "
         "German stocks on Trade Republic and focuses on short-term trades (days to weeks). "
@@ -239,14 +244,21 @@ def build_prompt(question: str, context_blocks: List[str], now: datetime) -> str
         "missing, and do not invent numbers. If the user asks whether to buy or sell, give "
         "a clear view with the main reason and the main risk. End with 'Not financial advice.'\n\n"
         f"Current time (UTC): {now:%Y-%m-%d %H:%M}\n"
+        f"Stocks the user owns: {owned}\n"
         f"Live data:\n{context}\n\n"
         f"User question: {question}"
     )
 
 
 def answer_question(question: str) -> str:
-    blocks = [b for b in (describe_ticker(t) for t in extract_tickers(question)) if b]
-    prompt = build_prompt(question, blocks, datetime.now(timezone.utc))
+    from src.services.top_picks import parse_holdings
+
+    holdings = list(parse_holdings(os.getenv("HOLDINGS", "")))
+    tickers = extract_tickers(question)
+    if holdings and any(w in question.lower() for w in _PORTFOLIO_WORDS):
+        tickers += [h for h in holdings if h not in tickers][:5]
+    blocks = [b for b in (describe_ticker(t) for t in tickers) if b]
+    prompt = build_prompt(question, blocks, datetime.now(timezone.utc), holdings)
     from src.analyzer import GeminiAnalyzer
 
     reply = GeminiAnalyzer().generate_text(prompt, max_tokens=800, temperature=0.4)
