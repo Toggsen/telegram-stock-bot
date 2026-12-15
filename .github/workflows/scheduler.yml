@@ -1,0 +1,64 @@
+name: Scheduler
+
+# GitHub's cron has not started any run in this repository, so this workflow
+# keeps the bot on time: it answers Telegram chat every minute, starts the
+# daily analysis at 08:30 and 14:45 UTC on weekdays, and after ~5.5 hours
+# starts its own next run. Start it once by hand (Run workflow); stop it by
+# disabling this workflow.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'   # restarts the chain if GitHub's cron ever works
+
+concurrency:
+  group: scheduler
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          mkdir -p data logs reports
+
+      - name: Keep the bot on schedule
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TELEGRAM_CHAT_ENABLED: ${{ vars.TELEGRAM_CHAT_ENABLED }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          HOLDINGS: ${{ secrets.HOLDINGS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LITELLM_MODEL: ${{ vars.LITELLM_MODEL }}
+          LITELLM_FALLBACK_MODELS: ${{ vars.LITELLM_FALLBACK_MODELS }}
+          LITELLM_CONFIG: ${{ vars.LITELLM_CONFIG }}
+          LITELLM_CONFIG_YAML: ${{ vars.LITELLM_CONFIG_YAML }}
+          TAVILY_API_KEYS: ${{ secrets.TAVILY_API_KEYS }}
+          YAHOO_NEWS_ENABLED: ${{ vars.YAHOO_NEWS_ENABLED || 'true' }}
+          REPORT_LANGUAGE: ${{ vars.REPORT_LANGUAGE || 'en' }}
+          REPORT_TYPE: ${{ vars.REPORT_TYPE || 'simple' }}
+          PER_STOCK_TIMEOUT_SECONDS: ${{ vars.PER_STOCK_TIMEOUT_SECONDS || '600' }}
+        run: |
+          if [ -n "$LITELLM_CONFIG_YAML" ] && [ -n "$LITELLM_CONFIG" ]; then
+            mkdir -p "$(dirname "$LITELLM_CONFIG")"
+            echo "$LITELLM_CONFIG_YAML" > "$LITELLM_CONFIG"
+          fi
+          python scripts/actions_scheduler.py
