@@ -482,6 +482,11 @@ jobs:
           # ==========================================
           LOG_LEVEL: INFO
           MAX_WORKERS: ${{ vars.MAX_WORKERS || secrets.MAX_WORKERS || '1' }}
+          # Market scanner: add the biggest DAX 40 / Nasdaq 100 movers to each run
+          SCANNER_ENABLED: ${{ vars.SCANNER_ENABLED || 'true' }}
+          SCANNER_MAX_PICKS: ${{ vars.SCANNER_MAX_PICKS || '5' }}
+          SCANNER_MIN_MOVE_PCT: ${{ vars.SCANNER_MIN_MOVE_PCT || '4' }}
+          SCANNER_MIN_VOLUME_RATIO: ${{ vars.SCANNER_MIN_VOLUME_RATIO || '2.5' }}
           PER_STOCK_TIMEOUT_SECONDS: ${{ vars.PER_STOCK_TIMEOUT_SECONDS || secrets.PER_STOCK_TIMEOUT_SECONDS }}
           # 筹码分布：默认 false（云端接口不稳定）；需启用时在 Settings → Variables 添加 ENABLE_CHIP_DISTRIBUTION=true
           ENABLE_CHIP_DISTRIBUTION: ${{ vars.ENABLE_CHIP_DISTRIBUTION || secrets.ENABLE_CHIP_DISTRIBUTION || 'false' }}
@@ -499,6 +504,18 @@ jobs:
             export STOCK_LIST="$STOCK_LIST_CONFIG"
           elif [ -z "${STOCK_LIST:-}" ]; then
             export STOCK_LIST="SAP.DE,AAPL"
+          fi
+
+          # Market scanner: append today's biggest DAX 40 / Nasdaq 100 movers.
+          # Optional step: a failed scan leaves the watchlist unchanged.
+          if [ "${SCANNER_ENABLED}" = "true" ] && [ "${{ github.event.inputs.mode || 'full' }}" != "market-only" ]; then
+            SCANNER_PICKS=$(python -m src.services.market_scanner --exclude "$STOCK_LIST" || true)
+            if [ -n "$SCANNER_PICKS" ]; then
+              echo "Market scanner picks: $SCANNER_PICKS"
+              export STOCK_LIST="$STOCK_LIST,$SCANNER_PICKS"
+            else
+              echo "Market scanner: no big movers today"
+            fi
           fi
 
           # 处理 LITELLM YAML 配置文件
