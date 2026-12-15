@@ -1611,6 +1611,12 @@ class Config:
     # 单股推送模式：每分析完一只股票立即推送，而不是汇总后推送
     single_stock_notify: bool = False
 
+    # Top picks digest: one short message with only strong buy signals per run
+    # (replaces the per-stock dashboard and the market review push).
+    top_picks_only: bool = False
+    top_picks_min_score: int = 65
+    top_picks_max: int = 5
+
     # 报告类型：simple(精简) 或 full(完整)
     report_type: str = "simple"
     report_language: str = "zh"
@@ -2316,6 +2322,7 @@ class Config:
         report_language_raw = cls._resolve_report_language_env_value(
             preexisting_report_language
         )
+        top_picks_only = parse_env_bool(os.getenv('TOP_PICKS_ONLY'), default=False)
         report_show_llm_model_raw = os.getenv('REPORT_SHOW_LLM_MODEL')
         report_show_llm_model = parse_env_bool(report_show_llm_model_raw, default=True)
         if report_show_llm_model_raw is not None and not report_show_llm_model_raw.strip():
@@ -2638,7 +2645,17 @@ class Config:
                 os.getenv('NOTIFICATION_DAILY_DIGEST_ENABLED'),
                 default=False,
             ),
-            single_stock_notify=os.getenv('SINGLE_STOCK_NOTIFY', 'false').lower() == 'true',
+            single_stock_notify=(
+                os.getenv('SINGLE_STOCK_NOTIFY', 'false').lower() == 'true'
+                and not top_picks_only
+            ),
+            top_picks_only=top_picks_only,
+            top_picks_min_score=parse_env_int(
+                os.getenv('TOP_PICKS_MIN_SCORE'), 65, field_name='TOP_PICKS_MIN_SCORE', minimum=0,
+            ),
+            top_picks_max=parse_env_int(
+                os.getenv('TOP_PICKS_MAX'), 5, field_name='TOP_PICKS_MAX', minimum=1,
+            ),
             report_type=cls._parse_report_type(os.getenv('REPORT_TYPE', 'simple')),
             report_language=cls._parse_report_language(report_language_raw),
             report_summary_only=os.getenv('REPORT_SUMMARY_ONLY', 'false').lower() == 'true',
@@ -2760,7 +2777,10 @@ class Config:
             schedule_run_immediately=schedule_run_immediately,
             schedule_startup_dedup=schedule_startup_dedup,
             run_immediately=legacy_run_immediately,
-            market_review_enabled=os.getenv('MARKET_REVIEW_ENABLED', 'true').lower() == 'true',
+            market_review_enabled=(
+                os.getenv('MARKET_REVIEW_ENABLED', 'true').lower() == 'true'
+                and not top_picks_only
+            ),
             daily_market_context_enabled=os.getenv('DAILY_MARKET_CONTEXT_ENABLED', 'true').lower() == 'true',
             cross_asset_context_enabled=os.getenv('CROSS_ASSET_CONTEXT_ENABLED', 'false').lower() == 'true',
             cross_asset_context_timeout_seconds=parse_env_int(
