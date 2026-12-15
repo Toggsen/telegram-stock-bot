@@ -1864,6 +1864,93 @@ class BraveSearchProvider(BaseSearchProvider):
         )
 
 
+class YahooNewsSearchProvider(BaseSearchProvider):
+    """Yahoo Finance news via yfinance search (free, no API key).
+
+    Used as the last fallback so finance news reaches the analysis even
+    when no paid/keyed search provider is configured. Results carry the
+    headline, publisher and publish time; Yahoo returns no article snippet.
+    """
+
+    def __init__(self) -> None:
+        super().__init__([], "YahooNews")
+
+    @property
+    def is_available(self) -> bool:
+        return True
+
+    def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
+        start_time = time.time()
+        try:
+            import yfinance as yf
+
+            raw_news = yf.Search(
+                query,
+                max_results=1,
+                news_count=max(1, max_results * 2),
+                lists_count=0,
+                include_cb=False,
+                recommended=0,
+                timeout=10,
+                raise_errors=True,
+            ).news or []
+        except Exception as exc:
+            return SearchResponse(
+                query=query,
+                results=[],
+                provider=self.name,
+                success=False,
+                error_message=f"Yahoo news search failed: {exc}",
+                search_time=time.time() - start_time,
+            )
+
+        cutoff = time.time() - max(1, int(days)) * 86400
+        results: List[SearchResult] = []
+        for item in raw_news:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("title") or "").strip()
+            url = str(item.get("link") or "").strip()
+            if not title or not url:
+                continue
+            published = item.get("providerPublishTime")
+            published_date = None
+            if isinstance(published, (int, float)):
+                if published < cutoff:
+                    continue
+                published_date = datetime.fromtimestamp(published, tz=timezone.utc).strftime("%Y-%m-%d")
+            publisher = str(item.get("publisher") or "Yahoo Finance").strip()
+            related = item.get("relatedTickers") or []
+            snippet = f"{publisher}: {title}"
+            if related:
+                snippet += f" (tickers: {', '.join(str(t) for t in related[:5])})"
+            results.append(
+                SearchResult(
+                    title=title,
+                    snippet=snippet,
+                    url=url,
+                    source=publisher,
+                    published_date=published_date,
+                )
+            )
+            if len(results) >= max_results:
+                break
+
+        return SearchResponse(
+            query=query,
+            results=results,
+            provider=self.name,
+            success=True,
+            search_time=time.time() - start_time,
+        )
+
+    def search(self, query: str, max_results: int = 5, days: int = 7) -> SearchResponse:
+        response = self._do_search(query, "", max_results, days=days)
+        if response.success:
+            response.mark_retrieved()
+        return response
+
+
 class SearXNGSearchProvider(BaseSearchProvider):
     """
     SearXNG search engine (self-hosted, no quota).
@@ -2462,6 +2549,7 @@ class SearchService:
         searxng_timeout_seconds: Optional[int] = None,
         news_max_age_days: int = 3,
         news_strategy_profile: str = "short",
+        yahoo_news_enabled: bool = False,
     ):
         """
         初始化搜索服务
@@ -2490,6 +2578,7 @@ class SearchService:
             "searxng_timeout_seconds": searxng_timeout_seconds,
             "news_max_age_days": int(news_max_age_days),
             "news_strategy_profile": news_strategy_profile,
+            "yahoo_news_enabled": bool(yahoo_news_enabled),
         }
         self._providers: List[BaseSearchProvider] = []
         self.news_max_age_days = max(1, news_max_age_days)
@@ -2552,6 +2641,11 @@ class SearchService:
                 logger.info("Configured SearXNG search with %s self-hosted instance(s)", len(searxng_base_urls))
             else:
                 logger.info("Enabled SearXNG public instance auto-discovery mode")
+
+        # 8. Yahoo Finance news (free, no key; last fallback)
+        if yahoo_news_enabled:
+            self._providers.append(YahooNewsSearchProvider())
+            logger.info("Enabled Yahoo Finance news fallback (no API key)")
 
         if not self._providers:
             logger.warning("No search capability configured; news search will be unavailable")
@@ -5213,6 +5307,7 @@ def get_search_service() -> SearchService:
                     searxng_timeout_seconds=getattr(config, "searxng_timeout_seconds", None),
                     news_max_age_days=config.news_max_age_days,
                     news_strategy_profile=getattr(config, "news_strategy_profile", "short"),
+                    yahoo_news_enabled=getattr(config, "yahoo_news_enabled", False),
                 )
     
     return _search_service
