@@ -4921,7 +4921,9 @@ class StockAnalysisPipeline:
 
         # 发送通知（单股推送模式下跳过汇总推送，避免重复）
         if results and send_notification and not dry_run:
-            if single_stock_notify:
+            if getattr(self.config, 'top_picks_only', False):
+                self._send_top_picks(results, checked_count=len(stock_codes))
+            elif single_stock_notify:
                 # 单股推送模式：只保存汇总报告，不再重复推送
                 logger.info("Single-stock notification mode: skipping summary push, saving report locally only")
                 self._send_notifications(results, report_type, skip_push=True)
@@ -5779,6 +5781,28 @@ class StockAnalysisPipeline:
                 self.notifier.release_noise_control(noise_decision)
             import traceback
             logger.error(f"Failed to send notification: {e}\n{traceback.format_exc()}")
+
+    def _send_top_picks(self, results: List[AnalysisResult], checked_count: int) -> None:
+        """Send one short message listing only the strongest buy signals (TOP_PICKS_ONLY)."""
+        from src.services.top_picks import format_top_picks_message, select_top_picks
+
+        picks = select_top_picks(
+            results,
+            min_score=int(getattr(self.config, 'top_picks_min_score', 65)),
+            max_picks=int(getattr(self.config, 'top_picks_max', 5)),
+        )
+        message = format_top_picks_message(picks, checked_count=checked_count)
+        logger.info("Top picks digest: %d pick(s) from %d stock(s)", len(picks), checked_count)
+        try:
+            if not self.notifier.is_available():
+                logger.warning("Top picks digest: no notification channel configured")
+                return
+            if self.notifier.send(message, route_type="report"):
+                logger.info("Top picks digest sent")
+            else:
+                logger.warning("Top picks digest push failed")
+        except Exception as e:
+            logger.error("Failed to send top picks digest: %s", e)
 
     def _generate_aggregate_report(
         self,

@@ -36,7 +36,7 @@ Keep the list to about 20 to 30 stocks so the free Gemini quota is enough.
 
 ## Schedule
 
-Monday to Friday at 08:30, 14:45 and 20:15 UTC. In German time that is 09:30, 15:45 and 21:15 in winter, one hour later in summer: after Xetra opens, after the US opens, and shortly before the US closes. GitHub can start runs a few minutes late. Change the times in `.github/workflows/00-daily-analysis.yml` (`cron` lines).
+Monday to Friday at 08:30 and 14:45 UTC. In German time that is 09:30 and 15:45 in winter, one hour later in summer: after Xetra opens and after the US opens. GitHub can start runs a few minutes late. Change the times in `.github/workflows/00-daily-analysis.yml` (`cron` lines).
 
 ## Market scanner
 
@@ -50,8 +50,30 @@ Index members change a few times a year. The lists are in `src/services/market_s
 2. **API keys -> Create new API key**, copy it (it is shown only once).
 3. In GitHub, add the secret `DEEPSEEK_API_KEY` with that key.
 4. On the **Variables** tab add `LITELLM_MODEL` = `deepseek/deepseek-flash` and `LITELLM_FALLBACK_MODELS` = `gemini/gemini-3.5-flash-lite`.
+5. Also on the **Variables** tab add `LITELLM_CONFIG` = `./litellm_config.yaml` and `LITELLM_CONFIG_YAML` with this text. It turns off DeepSeek's "thinking" mode, which is on by default and otherwise often leaves the answer empty:
 
-If DeepSeek fails (for example the balance runs out), the bot falls back to the free Gemini model. To go back to Gemini only, delete the two variables.
+```yaml
+model_list:
+  - model_name: deepseek/deepseek-flash
+    litellm_params:
+      model: deepseek/deepseek-flash
+      api_key: os.environ/DEEPSEEK_API_KEY
+      extra_body:
+        thinking:
+          type: disabled
+  - model_name: gemini/gemini-3.5-flash-lite
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+```
+
+If DeepSeek fails (for example the balance runs out), the bot falls back to the free Gemini model. To go back to Gemini only, delete these four variables.
+
+## Telegram message: top picks only
+
+By default each run sends **one short message** with only the stocks that have a buy signal and a score of at least 65, best first (at most 5): price, move today, target and a one-line reason. If no stock qualifies, the message is a single line saying so. There is no market overview.
+
+To get the full reports for every stock and the market overview again, set the variable `TOP_PICKS_ONLY` = `false`.
 
 ## Optional settings (Variables tab)
 
@@ -60,6 +82,9 @@ If DeepSeek fails (for example the balance runs out), the bot falls back to the 
 | `REPORT_LANGUAGE` | `en` | `en` English, `zh` Chinese |
 | `MARKET_REVIEW_REGION` | `us,de` | Market overview at the top of each report |
 | `REPORT_TYPE` | `simple` | `full` for longer reports |
+| `TOP_PICKS_ONLY` | `true` | `false` sends the full report for every stock plus the market overview |
+| `TOP_PICKS_MIN_SCORE` | `65` | Lowest score (0-100) that counts as a strong buy |
+| `TOP_PICKS_MAX` | `5` | Most picks in one message |
 | `SCANNER_ENABLED` | `true` | `false` turns the market scanner off |
 | `SCANNER_MAX_PICKS` | `5` | Most extra stocks per run |
 | `SCANNER_MIN_MOVE_PCT` | `4` | Daily move in % that counts as big |
