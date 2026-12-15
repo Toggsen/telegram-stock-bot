@@ -1,0 +1,61 @@
+name: Telegram chat
+
+# Answers questions sent to the Telegram bot. GitHub has no always-on server,
+# so this checks for new messages every 5 minutes (06:00-23:59 Berlin in winter).
+# Off unless the repository variable TELEGRAM_CHAT_ENABLED is 'true'.
+
+on:
+  schedule:
+    - cron: '*/5 5-22 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: telegram-chat
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reply:
+    if: vars.TELEGRAM_CHAT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          mkdir -p data logs reports
+
+      - name: Answer new messages
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # AI (same settings as the daily analysis)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LITELLM_MODEL: ${{ vars.LITELLM_MODEL }}
+          LITELLM_FALLBACK_MODELS: ${{ vars.LITELLM_FALLBACK_MODELS }}
+          LITELLM_CONFIG: ${{ vars.LITELLM_CONFIG }}
+          LITELLM_CONFIG_YAML: ${{ vars.LITELLM_CONFIG_YAML }}
+          # News and reports for /analyze
+          TAVILY_API_KEYS: ${{ secrets.TAVILY_API_KEYS }}
+          YAHOO_NEWS_ENABLED: ${{ vars.YAHOO_NEWS_ENABLED || 'true' }}
+          REPORT_LANGUAGE: ${{ vars.REPORT_LANGUAGE || 'en' }}
+          REPORT_TYPE: ${{ vars.REPORT_TYPE || 'simple' }}
+          PER_STOCK_TIMEOUT_SECONDS: ${{ vars.PER_STOCK_TIMEOUT_SECONDS || '600' }}
+        run: |
+          if [ -n "$LITELLM_CONFIG_YAML" ] && [ -n "$LITELLM_CONFIG" ]; then
+            mkdir -p "$(dirname "$LITELLM_CONFIG")"
+            echo "$LITELLM_CONFIG_YAML" > "$LITELLM_CONFIG"
+          fi
+          python -m bot.telegram_poll

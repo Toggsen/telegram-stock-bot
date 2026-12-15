@@ -535,6 +535,7 @@ class StockAnalysisPipeline:
                 searxng_timeout_seconds=getattr(self.config, "searxng_timeout_seconds", None),
                 news_max_age_days=self.config.news_max_age_days,
                 news_strategy_profile=getattr(self.config, "news_strategy_profile", "short"),
+                yahoo_news_enabled=getattr(self.config, "yahoo_news_enabled", False),
             )
         except Exception as exc:
             logger.warning("Search service initialization failed; running without search: %s", exc, exc_info=True)

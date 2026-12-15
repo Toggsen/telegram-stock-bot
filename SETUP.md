@@ -75,6 +75,16 @@ By default each run sends **one short message** with only the stocks that have a
 
 To get the full reports for every stock and the market overview again, set the variable `TOP_PICKS_ONLY` = `false`.
 
+## News
+
+The analysis reads recent finance news for every stock. Without any key it uses free Yahoo Finance headlines. For better coverage add a free [Tavily](https://tavily.com) key as the secret `TAVILY_API_KEYS`; Tavily is then used first and Yahoo stays as the backup.
+
+## Chat with the bot
+
+Send the bot a question in Telegram, for example "How does NVDA look for the next few days?". GitHub checks for new messages every 5 minutes between 06:00 and 23:59 German time (winter), so answers take a few minutes. `/analyze SAP.DE` sends the full analysis of one stock, `/help` shows the commands. The bot answers only your own chat (`TELEGRAM_CHAT_ID`).
+
+Turn it on with the variable `TELEGRAM_CHAT_ENABLED` = `true`, and off by deleting it or setting `false`.
+
 ## Optional settings (Variables tab)
 
 | Variable | Default | Meaning |
@@ -82,6 +92,8 @@ To get the full reports for every stock and the market overview again, set the v
 | `REPORT_LANGUAGE` | `en` | `en` English, `zh` Chinese |
 | `MARKET_REVIEW_REGION` | `us,de` | Market overview at the top of each report |
 | `REPORT_TYPE` | `simple` | `full` for longer reports |
+| `TELEGRAM_CHAT_ENABLED` | off | `true` turns the Telegram chat on |
+| `YAHOO_NEWS_ENABLED` | `true` | `false` turns off the free Yahoo news |
 | `TOP_PICKS_ONLY` | `true` | `false` sends the full report for every stock plus the market overview |
 | `TOP_PICKS_MIN_SCORE` | `65` | Lowest score (0-100) that counts as a strong buy |
 | `TOP_PICKS_MAX` | `5` | Most picks in one message |
