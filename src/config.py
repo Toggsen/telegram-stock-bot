@@ -1617,6 +1617,11 @@ class Config:
     top_picks_only: bool = False
     top_picks_min_score: int = 65
     top_picks_max: int = 5
+    # Holdings (HOLDINGS="SAP.DE@182.5,NVDA"): marked in picks, weak ones warned about
+    holdings: str = ""
+    holdings_warn_score: int = 40
+    # Track record CSV for top picks; empty disables it
+    track_record_file: str = "data/track_record.csv"
 
     # 报告类型：simple(精简) 或 full(完整)
     report_type: str = "simple"
@@ -2658,6 +2663,11 @@ class Config:
             top_picks_max=parse_env_int(
                 os.getenv('TOP_PICKS_MAX'), 5, field_name='TOP_PICKS_MAX', minimum=1,
             ),
+            holdings=os.getenv('HOLDINGS', '').strip(),
+            holdings_warn_score=parse_env_int(
+                os.getenv('HOLDINGS_WARN_SCORE'), 40, field_name='HOLDINGS_WARN_SCORE', minimum=0,
+            ),
+            track_record_file=os.getenv('TRACK_RECORD_FILE', 'data/track_record.csv').strip(),
             report_type=cls._parse_report_type(os.getenv('REPORT_TYPE', 'simple')),
             report_language=cls._parse_report_language(report_language_raw),
             report_summary_only=os.getenv('REPORT_SUMMARY_ONLY', 'false').lower() == 'true',

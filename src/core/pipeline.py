@@ -5785,15 +5785,51 @@ class StockAnalysisPipeline:
 
     def _send_top_picks(self, results: List[AnalysisResult], checked_count: int) -> None:
         """Send one short message listing only the strongest buy signals (TOP_PICKS_ONLY)."""
-        from src.services.top_picks import format_top_picks_message, select_top_picks
+        from src.services import track_record
+        from src.services.top_picks import (
+            format_top_picks_message,
+            parse_holdings,
+            select_holding_warnings,
+            select_top_picks,
+        )
 
         picks = select_top_picks(
             results,
             min_score=int(getattr(self.config, 'top_picks_min_score', 65)),
             max_picks=int(getattr(self.config, 'top_picks_max', 5)),
         )
-        message = format_top_picks_message(picks, checked_count=checked_count)
-        logger.info("Top picks digest: %d pick(s) from %d stock(s)", len(picks), checked_count)
+        holdings = parse_holdings(getattr(self.config, 'holdings', ''))
+        warnings = select_holding_warnings(
+            results, holdings, int(getattr(self.config, 'holdings_warn_score', 40))
+        ) if holdings else []
+
+        track_line = ""
+        track_path = str(getattr(self.config, 'track_record_file', '') or '').strip()
+        if track_path:
+            try:
+                known = {
+                    str(r.code): float(r.current_price)
+                    for r in results
+                    if isinstance(getattr(r, 'current_price', None), (int, float))
+                }
+                records = track_record.load(track_path)
+                today = datetime.now(timezone.utc).date()
+                track_line = track_record.summary_line(records, today, known_prices=known)
+                track_record.append(track_path, picks)
+            except Exception as e:
+                logger.warning("Track record update failed: %s", e)
+
+        message = format_top_picks_message(
+            picks,
+            checked_count=checked_count,
+            holdings=holdings,
+            warnings=warnings,
+            track_line=track_line,
+        )
+        logger.info(
+            "Top picks digest: %d pick(s), %d holding warning(s) from %d stock(s)",
+            len(picks), len(warnings), checked_count,
+        )
         try:
             if not self.notifier.is_available():
                 logger.warning("Top picks digest: no notification channel configured")

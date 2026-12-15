@@ -86,3 +86,13 @@ def test_chunks_split_long_text():
 def test_prompt_mentions_rules_and_missing_data():
     prompt = tp.build_prompt("hi", [], datetime(2026, 12, 15, 9, 0))
     assert "Not financial advice" in prompt and "no ticker data" in prompt
+
+
+def test_portfolio_question_adds_holdings_context(monkeypatch):
+    monkeypatch.setenv("HOLDINGS", "SAP.DE@180,NVDA")
+    with patch.object(tp, "describe_ticker", side_effect=lambda t: f"{t}: data") as desc, \
+         patch("src.analyzer.GeminiAnalyzer") as analyzer:
+        analyzer.return_value.generate_text.return_value = "ok"
+        tp.answer_question("how are my stocks doing?")
+    assert [c.args[0] for c in desc.call_args_list] == ["SAP.DE", "NVDA"]
+    assert "Stocks the user owns: SAP.DE, NVDA" in analyzer.return_value.generate_text.call_args.args[0]

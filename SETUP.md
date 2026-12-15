@@ -75,6 +75,22 @@ By default each run sends **one short message** with only the stocks that have a
 
 To get the full reports for every stock and the market overview again, set the variable `TOP_PICKS_ONLY` = `false`.
 
+## Your holdings
+
+Add a secret `HOLDINGS` with the stocks you own, separated by commas. You can add the buy price after `@`, for example `SAP.DE@182.5,NVDA,RHM.DE@1450`. The bot then:
+
+- always analyses these stocks
+- marks a pick with "you own it"
+- adds a "Your stocks looking weak" part when one of them has a sell signal or a score below 40 (`HOLDINGS_WARN_SCORE`)
+- shows how much a stock is up or down since you bought it, if you gave the price
+- uses them in the chat when you ask about "my stocks"
+
+The repository is public, so its run logs can be seen by anyone. They show the tickers that were analysed, but never your buy prices.
+
+## Track record
+
+Every pick is saved with its price on the `bot-data` branch (`track_record.csv`). Each message ends with one line on how the picks of the last 30 days did since they were picked: how many went up, the average change, and the best and worst one.
+
 ## News
 
 The analysis reads recent finance news for every stock. Without any key it uses free Yahoo Finance headlines. For better coverage add a free [Tavily](https://tavily.com) key as the secret `TAVILY_API_KEYS`; Tavily is then used first and Yahoo stays as the backup.
@@ -94,6 +110,7 @@ Turn it on with the variable `TELEGRAM_CHAT_ENABLED` = `true`, and off by deleti
 | `REPORT_TYPE` | `simple` | `full` for longer reports |
 | `TELEGRAM_CHAT_ENABLED` | off | `true` turns the Telegram chat on |
 | `YAHOO_NEWS_ENABLED` | `true` | `false` turns off the free Yahoo news |
+| `HOLDINGS_WARN_SCORE` | `40` | Score below which a stock you own is flagged |
 | `TOP_PICKS_ONLY` | `true` | `false` sends the full report for every stock plus the market overview |
 | `TOP_PICKS_MIN_SCORE` | `65` | Lowest score (0-100) that counts as a strong buy |
 | `TOP_PICKS_MAX` | `5` | Most picks in one message |
