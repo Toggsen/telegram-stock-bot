@@ -40,7 +40,9 @@ Monday to Friday at 08:30 and 14:45 UTC. In German time that is 09:30 and 15:45 
 
 ## Market scanner
 
-Before each run the bot checks all **DAX 40** and **Nasdaq 100** stocks and adds the biggest movers of the latest trading day (up to 5) to that run's analysis. A stock is picked when it moved at least 4% up or down, or at least 2% with more than 2.5x its usual trading volume. Stocks already on your watchlist are skipped. The run log shows "Market scanner picks: ...".
+Before each run the bot checks the charts of all **DAX 40** and **Nasdaq 100** stocks (about 140) and adds up to 25 of them to that run's full AI analysis, on top of your watchlist. First come the biggest movers of the latest trading day (at least 4% up or down, or at least 2% with more than 2.5x the usual volume), then the strongest uptrends (5-day gain, price above its 20-day average, 20-day average above the 50-day average and rising). Stocks already on your watchlist are skipped. The run log shows "Market scanner picks: ...".
+
+With 14 watchlist stocks a run analyses about 40 stocks and takes about 10 minutes. With DeepSeek that is roughly 5-10 USD a month for two runs a day. The free Tavily plan (1,000 searches a month) runs out after a few days at this size; news then comes from the free Yahoo headlines. Set `SCANNER_MAX_PICKS` lower to save costs.
 
 Index members change a few times a year. The lists are in `src/services/market_scanner.py`; symbols Yahoo no longer knows are skipped.
 
@@ -115,5 +117,5 @@ Turn it on with the variable `TELEGRAM_CHAT_ENABLED` = `true`, and off by deleti
 | `TOP_PICKS_MIN_SCORE` | `65` | Lowest score (0-100) that counts as a strong buy |
 | `TOP_PICKS_MAX` | `5` | Most picks in one message |
 | `SCANNER_ENABLED` | `true` | `false` turns the market scanner off |
-| `SCANNER_MAX_PICKS` | `5` | Most extra stocks per run |
+| `SCANNER_MAX_PICKS` | `25` | Most extra stocks per run (movers first, then strongest uptrends) |
 | `SCANNER_MIN_MOVE_PCT` | `4` | Daily move in % that counts as big |

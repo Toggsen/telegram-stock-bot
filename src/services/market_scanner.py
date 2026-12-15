@@ -57,7 +57,7 @@ NASDAQ100: Sequence[str] = (
 
 DEFAULT_MIN_MOVE_PCT = 4.0
 DEFAULT_MIN_VOLUME_RATIO = 2.5
-DEFAULT_MAX_PICKS = 5
+DEFAULT_MAX_PICKS = 25
 
 
 @dataclass(frozen=True)
@@ -65,6 +65,7 @@ class Mover:
     symbol: str
     change_pct: float
     volume_ratio: Optional[float]
+    momentum: Optional[float] = None
 
 
 def _env_float(name: str, default: float) -> float:
@@ -106,6 +107,30 @@ def measure_move(closes: Sequence[float], volumes: Sequence[float]) -> Optional[
     return Mover(symbol="", change_pct=change_pct, volume_ratio=volume_ratio)
 
 
+def momentum_score(closes: Sequence[float]) -> Optional[float]:
+    """Cheap upward-momentum score from daily closes (higher = stronger uptrend).
+
+    5-day return in %, plus 2 points each for close above the 20-day average,
+    20-day average above the 50-day average, and a rising 20-day average.
+    """
+    values = [float(c) for c in closes if c is not None and not math.isnan(float(c))]
+    if len(values) < 25:
+        return None
+    last = values[-1]
+    ma20 = sum(values[-20:]) / 20
+    ma20_prev = sum(values[-25:-5]) / 20
+    window50 = values[-50:]
+    ma50 = sum(window50) / len(window50)
+    base = values[-6]
+    if base <= 0:
+        return None
+    score = (last / base - 1.0) * 100.0
+    score += 2.0 if last > ma20 else 0.0
+    score += 2.0 if ma20 > ma50 else 0.0
+    score += 2.0 if ma20 > ma20_prev else 0.0
+    return score
+
+
 def select_movers(
     movers: Iterable[Mover],
     *,
@@ -114,6 +139,7 @@ def select_movers(
     min_volume_ratio: float = DEFAULT_MIN_VOLUME_RATIO,
     max_picks: int = DEFAULT_MAX_PICKS,
 ) -> List[Mover]:
+    movers = list(movers)
     excluded = {s.upper() for s in exclude}
     picked = []
     for mover in movers:
@@ -129,7 +155,15 @@ def select_movers(
         if big_move or volume_move:
             picked.append(mover)
     picked.sort(key=lambda m: abs(m.change_pct), reverse=True)
-    return picked[: max(0, max_picks)]
+    picked = picked[: max(0, max_picks)]
+    # Fill the rest with the strongest uptrends, so each run covers the best chart candidates.
+    taken = {m.symbol.upper() for m in picked}
+    candidates = [
+        m for m in movers
+        if m.momentum is not None and m.symbol.upper() not in excluded | taken
+    ]
+    candidates.sort(key=lambda m: m.momentum, reverse=True)
+    return picked + candidates[: max(0, max_picks - len(picked))]
 
 
 def scan_universe(symbols: Sequence[str]) -> List[Mover]:
@@ -138,7 +172,7 @@ def scan_universe(symbols: Sequence[str]) -> List[Mover]:
 
     data = yf.download(
         list(symbols),
-        period="1mo",
+        period="3mo",
         interval="1d",
         group_by="ticker",
         auto_adjust=False,
@@ -154,12 +188,13 @@ def scan_universe(symbols: Sequence[str]) -> List[Mover]:
         frame = frame.dropna(subset=["Close"])
         measured = measure_move(list(frame["Close"]), list(frame["Volume"]))
         if measured is not None:
-            movers.append(Mover(symbol, measured.change_pct, measured.volume_ratio))
+            movers.append(Mover(symbol, measured.change_pct, measured.volume_ratio,
+                                momentum_score(list(frame["Close"]))))
     return movers
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Print DAX 40 / Nasdaq 100 movers as a stock list")
+    parser = argparse.ArgumentParser(description="Print DAX 40 / Nasdaq 100 movers and strongest uptrends as a stock list")
     parser.add_argument("--exclude", default="", help="Comma-separated symbols already analyzed")
     args = parser.parse_args(argv)
 
