@@ -97,6 +97,10 @@ Every pick is saved with its price on the `bot-data` branch (`track_record.csv`)
 
 The analysis reads recent finance news for every stock. Without any key it uses free Yahoo Finance headlines. For better coverage add a free [Tavily](https://tavily.com) key as the secret `TAVILY_API_KEYS`; Tavily is then used first and Yahoo stays as the backup.
 
+## Timing (Scheduler workflow)
+
+GitHub's own timer (cron) has not started any run in this copied repository, so the **Scheduler** workflow keeps the bot on time. It runs for about 5.5 hours, answers chat messages every minute, starts the daily analysis at 08:30 and 14:45 UTC on weekdays, and then starts its own next run. If it ever stops (for example after a GitHub outage), open **Actions -> Scheduler -> Run workflow** once. To stop everything, disable the Scheduler and the daily analysis workflows.
+
 ## Chat with the bot
 
 Send the bot a question in Telegram, for example "How does NVDA look for the next few days?". GitHub checks for new messages about every 5 minutes, day and night, so answers take a few minutes. `/analyze SAP.DE` sends the full analysis of one stock, `/help` shows the commands. The bot answers only your own chat (`TELEGRAM_CHAT_ID`).
