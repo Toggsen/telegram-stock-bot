@@ -14,6 +14,9 @@ from typing import Any, Dict, Iterable, List, Optional
 from src.services.report_renderer import clean_sniper_value
 
 _REASON_MAX_CHARS = 140
+# Shorter reasons when many picks, so the message stays one Telegram message.
+_REASON_MAX_CHARS_MANY = 80
+_MANY_PICKS = 6
 
 
 def _is_buy(result: Any) -> bool:
@@ -93,15 +96,16 @@ def _take_profit(result: Any) -> str:
     return "" if value == "N/A" else _short(value, 20)
 
 
-def _reason(result: Any) -> str:
+def _reason(result: Any, limit: int = _REASON_MAX_CHARS) -> str:
     getter = getattr(result, "get_core_conclusion", None)
     text = getter() if callable(getter) else ""
     if not text:
         text = getattr(result, "buy_reason", "") or getattr(result, "analysis_summary", "")
-    return _short(text, _REASON_MAX_CHARS)
+    return _short(text, limit)
 
 
-def _pick_lines(rank: Optional[int], result: Any, holdings: Optional[Dict[str, Optional[float]]] = None) -> List[str]:
+def _pick_lines(rank: Optional[int], result: Any, holdings: Optional[Dict[str, Optional[float]]] = None,
+                reason_limit: int = _REASON_MAX_CHARS) -> List[str]:
     code = str(getattr(result, "code", "") or "")
     name = _short(getattr(result, "name", "") or code, 30)
     prefix = f"{rank}. " if rank is not None else "• "
@@ -126,7 +130,7 @@ def _pick_lines(rank: Optional[int], result: Any, holdings: Optional[Dict[str, O
     lines = [head]
     if details:
         lines.append("   " + " · ".join(details))
-    reason = _reason(result)
+    reason = _reason(result, reason_limit)
     if reason:
         lines.append(f"   {reason}")
     return lines
@@ -147,17 +151,18 @@ def format_top_picks_message(
         line = f"📭 No strong buy picks right now ({checked_count} stocks checked, {stamp})."
         return f"{line}\n{track_line}" if track_line else line
     lines: List[str] = []
+    reason_limit = _REASON_MAX_CHARS_MANY if len(picks) + len(warnings) >= _MANY_PICKS else _REASON_MAX_CHARS
     if picks:
         lines += [f"🚀 **Top picks** · {stamp}", ""]
         for i, result in enumerate(picks, 1):
-            lines.extend(_pick_lines(i, result, holdings))
+            lines.extend(_pick_lines(i, result, holdings, reason_limit))
             lines.append("")
     else:
         lines += [f"📭 No strong buy picks right now · {stamp}", ""]
     if warnings:
         lines += ["⚠️ **Your stocks looking weak**"]
         for result in warnings:
-            lines.extend(_pick_lines(None, result, holdings))
+            lines.extend(_pick_lines(None, result, holdings, reason_limit))
         lines.append("")
     if track_line:
         lines += [track_line, ""]
