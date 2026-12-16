@@ -486,7 +486,7 @@ jobs:
           # One short message per run with only strong buy signals (no market review)
           TOP_PICKS_ONLY: ${{ vars.TOP_PICKS_ONLY || 'true' }}
           TOP_PICKS_MIN_SCORE: ${{ vars.TOP_PICKS_MIN_SCORE || '65' }}
-          TOP_PICKS_MAX: ${{ vars.TOP_PICKS_MAX || '5' }}
+          TOP_PICKS_MAX: ${{ vars.TOP_PICKS_MAX || '15' }}
           # Your holdings (secret, e.g. SAP.DE@182.5,NVDA): marked in picks, weak ones flagged
           HOLDINGS: ${{ secrets.HOLDINGS }}
           HOLDINGS_WARN_SCORE: ${{ vars.HOLDINGS_WARN_SCORE || '40' }}

@@ -98,3 +98,16 @@ def test_config_top_picks_turns_off_market_review_and_single_notify(monkeypatch)
         assert cfg.top_picks_max == 5
     finally:
         Config.reset_instance()
+
+
+def test_fifteen_picks_fit_in_one_telegram_message():
+    long_reason = "Strong momentum above rising averages with good news flow " * 5
+    picks = []
+    for i in range(15):
+        r = _result(f"T{i:02d}.DE", 90 - i, name="A fairly long company name AG")
+        r.dashboard["core_conclusion"]["one_sentence"] = long_reason
+        picks.append(r)
+    text = format_top_picks_message(picks, 140, datetime(2026, 12, 16, 9, 30),
+                                    track_line="Track record, last 30 days: 10 picks.")
+    assert "15. **T14.DE**" in text
+    assert len(text) < 4000

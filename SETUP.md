@@ -119,7 +119,7 @@ Turn it on with the variable `TELEGRAM_CHAT_ENABLED` = `true`, and off by deleti
 | `HOLDINGS_WARN_SCORE` | `40` | Score below which a stock you own is flagged |
 | `TOP_PICKS_ONLY` | `true` | `false` sends the full report for every stock plus the market overview |
 | `TOP_PICKS_MIN_SCORE` | `65` | Lowest score (0-100) that counts as a strong buy |
-| `TOP_PICKS_MAX` | `5` | Most picks in one message |
+| `TOP_PICKS_MAX` | `15` (workflow) | Most picks in one message |
 | `SCANNER_ENABLED` | `true` | `false` turns the market scanner off |
 | `SCANNER_MAX_PICKS` | `25` | Most extra stocks per run (movers first, then strongest uptrends) |
 | `SCANNER_MIN_MOVE_PCT` | `4` | Daily move in % that counts as big |
