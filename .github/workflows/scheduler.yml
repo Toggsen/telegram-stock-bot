@@ -21,6 +21,9 @@ permissions:
 
 jobs:
   run:
+    # Paused on request: no Telegram polling, no analysis dispatch, no self-restart.
+    # Remove this line to resume, then start Scheduler once by hand.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
