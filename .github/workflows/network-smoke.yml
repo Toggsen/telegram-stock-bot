@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   smoke:
+    # Paused on request (bot off). Remove this line to resume.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout
